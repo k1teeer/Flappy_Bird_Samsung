@@ -24,7 +24,8 @@ public class TextButton {
         this.y = y;
 
         font = new BitmapFont();
-        font.getData().scale(5f);
+        font.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        font.getData().setScale(5f);
         font.setColor(Color.WHITE);
 
         GlyphLayout gl = new GlyphLayout(font, text);
@@ -40,8 +41,6 @@ public class TextButton {
     }
 
     public boolean isHit(int tx, int ty) {
-        System.out.println(tx + " - " + ty);
-        System.out.println(x + " - " + y);
         return tx >= x && tx <= x + buttonWidth
                 && ty >= y && ty <= y + buttonHeight;
     }

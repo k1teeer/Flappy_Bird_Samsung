@@ -4,7 +4,7 @@ import static ru.samsung.gamestudio.MyGdxGame.SCR_HEIGHT;
 import static ru.samsung.gamestudio.MyGdxGame.SCR_WIDTH;
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.utils.ScreenUtils;
 
 import ru.samsung.gamestudio.characters.Bird;
@@ -13,102 +13,67 @@ import ru.samsung.gamestudio.MyGdxGame;
 import ru.samsung.gamestudio.components.PointCounter;
 import ru.samsung.gamestudio.characters.Tube;
 
-public class ScreenGame implements Screen {
-
-    final int pointCounterMarginTop = 60;
-    final int pointCounterMarginRight = 400;
+public class ScreenGame extends ScreenAdapter {
 
     MyGdxGame myGdxGame;
-
     Bird bird;
     PointCounter pointCounter;
     MovingBackground background;
-
-    int tubeCount = 3;
-    Tube[] tubes;
-
+    Tube[] tubes = new Tube[3];
     int gamePoints;
-    boolean isGameOver;
 
     public ScreenGame(MyGdxGame myGdxGame) {
         this.myGdxGame = myGdxGame;
 
-        initTubes();
+        for (int i = 0; i < tubes.length; i++) {
+            tubes[i] = new Tube(tubes.length);
+        }
         background = new MovingBackground("pictures_for_game/background/game_bg.png");
-        bird = new Bird(20, SCR_HEIGHT / 2, 10, 250, 200);
-        pointCounter = new PointCounter(SCR_WIDTH - pointCounterMarginRight, SCR_HEIGHT - pointCounterMarginTop);
+        bird = new Bird(120, 180, 135);
+        pointCounter = new PointCounter(SCR_WIDTH - 360, SCR_HEIGHT - 40);
     }
-
 
     @Override
     public void show() {
         gamePoints = 0;
-        isGameOver = false;
-        bird.setY(SCR_HEIGHT / 2);
-        initTubes();
+        bird.reset();
+        for (int i = 0; i < tubes.length; i++) {
+            tubes[i].reset(i);
+        }
     }
 
     @Override
     public void render(float delta) {
-
-        if (isGameOver) {
-            myGdxGame.screenRestart.gamePoints = gamePoints;
-            myGdxGame.setScreen(myGdxGame.screenRestart);
-        }
-
+        delta = Math.min(delta, 0.05f);
         if (Gdx.input.justTouched()) {
             bird.onClick();
         }
 
-        background.move();
-        bird.fly();
-        if (!bird.isInField()) {
-            System.out.println("not in field");
-            isGameOver = true;
-        }
+        background.move(delta);
+        bird.fly(delta);
+        boolean isGameOver = !bird.isInField();
         for (Tube tube : tubes) {
-            tube.move();
-            if (tube.isHit(bird)) {
-                isGameOver = true;
-                System.out.println("hit");
-            } else if (tube.needAddPoint(bird)) {
-                gamePoints += 1;
+            tube.move(delta);
+            if (tube.isHit(bird)) isGameOver = true;
+            if (!isGameOver && tube.needAddPoint(bird)) {
+                gamePoints++;
                 tube.setPointReceived();
-                System.out.println(gamePoints);
             }
         }
 
-        ScreenUtils.clear(1, 0, 0, 1);
-        myGdxGame.camera.update();
-        myGdxGame.batch.setProjectionMatrix(myGdxGame.camera.combined);
+        if (isGameOver) {
+            myGdxGame.screenRestart.gamePoints = gamePoints;
+            myGdxGame.setScreen(myGdxGame.screenRestart);
+            return;
+        }
+
+        ScreenUtils.clear(0, 0, 0, 1);
         myGdxGame.batch.begin();
-
         background.draw(myGdxGame.batch);
-        bird.draw(myGdxGame.batch);
         for (Tube tube : tubes) tube.draw(myGdxGame.batch);
+        bird.draw(myGdxGame.batch);
         pointCounter.draw(myGdxGame.batch, gamePoints);
-
         myGdxGame.batch.end();
-    }
-
-    @Override
-    public void resize(int width, int height) {
-
-    }
-
-    @Override
-    public void pause() {
-
-    }
-
-    @Override
-    public void resume() {
-
-    }
-
-    @Override
-    public void hide() {
-
     }
 
     @Override
@@ -116,16 +81,6 @@ public class ScreenGame implements Screen {
         bird.dispose();
         background.dispose();
         pointCounter.dispose();
-        for (int i = 0; i < tubeCount; i++) {
-            tubes[i].dispose();
-        }
+        for (Tube tube : tubes) tube.dispose();
     }
-
-    void initTubes() {
-        tubes = new Tube[tubeCount];
-        for (int i = 0; i < tubeCount; i++) {
-            tubes[i] = new Tube(tubeCount, i);
-        }
-    }
-
 }

@@ -7,64 +7,47 @@ import com.badlogic.gdx.graphics.g2d.Batch;
 
 public class Bird {
 
-    int x, y;
-    int width, height;
-
-    int speed;
-    int jumpHeight;
-    final int maxHeightOfJump = 100;
-    boolean jump = true;
-
-    int frameCounter;
+    int x, width, height;
+    float y, speed;
+    float animationTime;
     Texture[] framesArray;
 
-    public Bird(int x, int y, int speed, int width, int height) {
+    public Bird(int x, int width, int height) {
         this.x = x;
-        this.y = y;
-        this.speed = speed;
         this.width = width;
         this.height = height;
-        frameCounter = 0;
-
         framesArray = new Texture[]{
                 new Texture("pictures_for_game/bird/bird0.png"),
                 new Texture("pictures_for_game/bird/bird1.png"),
-                new Texture("pictures_for_game/bird/bird2.png"),
-                new Texture("pictures_for_game/bird/bird1.png"),
+                new Texture("pictures_for_game/bird/bird2.png")
         };
+        reset();
     }
 
-    public void setY(int y) {
-        this.y = y;
+    public void reset() {
+        y = (SCR_HEIGHT - height) / 2f;
+        speed = 0;
+        animationTime = 0;
     }
 
     public void onClick() {
-        jump = true;
-        jumpHeight = maxHeightOfJump + y;
+        speed = 460;
     }
 
-    public void fly() {
-        if (y >= jumpHeight) {
-            jump = false;
-        }
-
-        if (jump) {
-            y += speed;
-        } else {
-            y -= speed;
-        }
+    public void fly(float delta) {
+        speed -= 1350 * delta;
+        y += speed * delta;
+        animationTime += delta;
     }
 
     public boolean isInField() {
-        if (y + height < 0) return false;
-        if (y > SCR_HEIGHT) return false;
-        return true;
+        return y >= 0 && y + height <= SCR_HEIGHT;
     }
 
     public void draw(Batch batch) {
-        int frameMultiplier = 10;
-        batch.draw(framesArray[frameCounter / frameMultiplier], x, y, width, height);
-        if (frameCounter++ == framesArray.length * frameMultiplier - 1) frameCounter = 0;
+        int frame = (int) (animationTime / 0.1f) % 4;
+        if (frame == 3) frame = 1;
+        batch.draw(framesArray[frame], x, y, width, height);
     }
 
     public void dispose() {
@@ -72,5 +55,4 @@ public class Bird {
             texture.dispose();
         }
     }
-
 }
